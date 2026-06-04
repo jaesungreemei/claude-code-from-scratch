@@ -25,7 +25,7 @@ model_list:
   - model_name: gemma-4-26b           # the name your apps will call
     litellm_params:
       model: openai/gemma-4-26b        # openai/ prefix routes it as OpenAI-compatible
-      api_base: http://210.121.186.110:9126/v1
+      api_base: os.environ/GEMMA_API_BASE
       api_key: "dummy"    
 
 litellm_settings:
