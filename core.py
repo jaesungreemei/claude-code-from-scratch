@@ -28,7 +28,9 @@ import glob as _glob  # Unix style pathname pattern expansion
 from pathlib import Path  # Object-oriented filesystem paths
 from typing import Dict, List, Tuple, Optional, Any  # Type hinting support
 
-# === Optional Dependencies for Enhanced User Experience ===
+# ========================================================== #
+# A. Optional Dependencies for Enhanced User Experience
+# ========================================================== #
 
 # Attempt to configure 'readline' for better CLI input handling on Unix-based systems
 try:
@@ -58,7 +60,9 @@ import yaml  # YAML parser and emitter for configuration files
 from anthropic import Anthropic  # Official Anthropic API Python SDK
 from dotenv import load_dotenv  # Loads variables from .env into environment
 
-# === Configuration and Initialization ===
+# ========================================================== #
+# B. Configuration and Initialization
+# ========================================================== #
 
 # Load environment variables from a .env file, allowing local overrides of system vars
 load_dotenv(override=True)
@@ -77,13 +81,17 @@ MODEL: str = os.environ.get("MODEL_ID", "claude-3-5-sonnet-20240620")
 # Define the default system instructions for the AI agent
 DEFAULT_SYSTEM: str = f"You are a coding agent at {os.getcwd()}. Use tools to solve tasks. Act, don't explain."
 
-# === In-Memory File Snapshot Store ===
+# ========================================================== #
+# C. In-Memory File Snapshot Store
+# ========================================================== #
 
 # Global registry to store file contents before modification to allow 'undo' operations
 # Key: File path (str) | Value: Content (str) or None if file was newly created
 SNAPSHOTS: Dict[str, Optional[str]] = {}
 
-# === Security: Dangerous Command Patterns ===
+# ========================================================== #
+# D. Security: Dangerous Command Patterns 
+# ========================================================== #
 
 # A blacklist of shell command fragments that should never be executed for safety
 _ALWAYS_BLOCK: List[str] = [
@@ -95,7 +103,9 @@ _ALWAYS_BLOCK: List[str] = [
     ":(){ :|:& };:"  # Prevent fork bombs
 ]
 
-# === Synchronous Tool Implementations ===
+# ========================================================== #
+# E. Synchronous Tool Implementations
+# ========================================================== #
 
 def run_bash(command: str) -> str:
     """
@@ -291,8 +301,9 @@ def run_revert(path: str) -> str:
         except Exception as e:
             return f"Error reverting {path}: {e}"
 
-
-# === Asynchronous Tool Wrappers ===
+# ========================================================== #
+# F. Asynchronous Tool Wrappers
+# ========================================================== #
 
 async def async_bash(command: str) -> str:
     """
@@ -325,32 +336,29 @@ async def async_bash(command: str) -> str:
     except Exception as e:
         return f"Error: {e}"
 
-
 async def async_read(path: str, start_line: Optional[int] = None, end_line: Optional[int] = None) -> str:
     """Runs run_read in a separate thread to avoid blocking the event loop."""
     loop = asyncio.get_event_loop()
     return await loop.run_in_executor(None, run_read, path, start_line, end_line)
-
 
 async def async_write(path: str, content: str) -> str:
     """Runs run_write in a separate thread."""
     loop = asyncio.get_event_loop()
     return await loop.run_in_executor(None, run_write, path, content)
 
-
 async def async_grep(pattern: str, path: str = ".", recursive: bool = True) -> str:
     """Runs run_grep in a separate thread."""
     loop = asyncio.get_event_loop()
     return await loop.run_in_executor(None, run_grep, pattern, path, recursive)
-
 
 async def async_glob(pattern: str) -> str:
     """Runs run_glob in a separate thread."""
     loop = asyncio.get_event_loop()
     return await loop.run_in_executor(None, run_glob, pattern)
 
-
-# === Tool Definitions for Anthropic API ===
+# ========================================================== #
+# G. Tool Definitions for Anthropic API
+# ========================================================== #
 
 # Basic tool list containing only the bash command
 BASIC_TOOLS: List[Dict[str, Any]] = [
@@ -425,7 +433,9 @@ EXTENDED_TOOLS: List[Dict[str, Any]] = BASIC_TOOLS + [
     },
 ]
 
-# === Dispatch Maps for Tool Routing ===
+# ========================================================== #
+# H. Dispatch Maps for Tool Routing
+# ========================================================== #
 
 # Mapping names to synchronous tool functions
 BASIC_DISPATCH: Dict[str, Any] = {
@@ -451,7 +461,9 @@ ASYNC_DISPATCH: Dict[str, Any] = {
     "glob":  lambda inp: async_glob(inp["pattern"]),
 }
 
-# === Permission Governance ===
+# ========================================================== #
+# I. Permission Governance
+# ========================================================== #
 
 # Path to the permission configuration file
 _PERM_CONFIG: Path = Path(__file__).parent.parent / "config" / "permissions.yaml"
@@ -470,7 +482,6 @@ def load_rules() -> Dict[str, List[Dict[str, str]]]:
     except FileNotFoundError:
         # Return a restrictive default if config is missing
         return {"always_deny": [], "always_allow": [], "ask_user": []}
-
 
 def check_permission(tool_name: str, input_str: str, rules: Optional[dict] = None) -> Tuple[bool, str]:
     """
@@ -518,8 +529,9 @@ def check_permission(tool_name: str, input_str: str, rules: Optional[dict] = Non
     # Priority 4: If no rules match, default to allowed
     return True, "allowed by default (no rule matched)"
 
-
-# === Shared Agent Logic ===
+# ========================================================== #
+# J. Shared Agent Logic
+# ========================================================== #
 
 def dispatch_tools(response_content: list, dispatch: dict) -> List[Dict[str, Any]]:
     """

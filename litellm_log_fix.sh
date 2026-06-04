@@ -1,0 +1,1 @@
+export LITELLM_LOG=CRITICAL
